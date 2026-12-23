@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de pagarés</title>
+<style>
+  :root { --tinta:#18231f; --verde:#1f5c46; --verde-osc:#153f31; --fondo:#e7ebe8; --borde:#cfd8d3; --zoom:1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font-family:system-ui,"Segoe UI",sans-serif; }
+  .app { display:grid; grid-template-columns:360px 1fr; min-height:100vh; }
+  aside { background:#fff; border-right:1px solid var(--borde); padding:24px; height:100vh; overflow:auto; position:sticky; top:0; }
+  h1 { margin:0 0 4px; font:700 26px Georgia,serif; color:var(--verde-osc); }
+  .sub { margin:0 0 20px; font-size:13px; color:#5c6b64; }
+  label { display:block; font-size:12px; font-weight:600; margin:14px 0 5px; }
+  input[type=text], input[type=date], input[type=number] { width:100%; padding:10px 12px; font:inherit; font-size:14px; border:1px solid var(--borde); border-radius:8px; background:#fbfcfb; }
+  input:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid #8cc4ab; outline-offset:1px; }
+  input[aria-invalid=true] { border-color:#b3261e; background:#fdf1f0; }
+  .fila { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+  .letras { margin-top:8px; padding:10px 12px; border-left:3px solid var(--verde); background:#eef5f1; font-size:12px; line-height:1.5; }
+  details { margin-top:18px; border-top:1px solid var(--borde); padding-top:12px; }
+  summary { cursor:pointer; font-size:13px; font-weight:600; }
+  .check { display:flex; gap:8px; align-items:center; font-weight:500; margin-top:16px; }
+  .resumen { margin:18px 0 10px; font-size:13px; line-height:1.6; }
+  button { width:100%; padding:13px; border:0; border-radius:8px; background:var(--verde); color:#fff; font:600 15px system-ui,sans-serif; cursor:pointer; }
+  button:hover { background:var(--verde-osc); }
+  button:disabled { background:#9aa8a1; cursor:not-allowed; }
+  .ayuda { font-size:11.5px; color:#5c6b64; line-height:1.5; }
+  main { padding:24px; overflow:auto; }
+
+  /* Hoja A4, mismas medidas que el PDF original */
+  .hoja { width:595.2pt; height:841.5pt; margin:0 auto 20px; padding:36.5pt 36pt 0; background:#fff; color:#000; overflow:hidden; box-shadow:0 6px 24px rgba(20,50,38,.16); font:10pt/11.5pt "Times New Roman","Liberation Serif",Times,serif; zoom:var(--zoom); }
+  .pagare { min-height:229pt; }
+  .pagare p { margin:0 0 8.9pt; }
+  .pagare .titulo { font-weight:700; }
+  .pagare .centrado { text-align:center; }
+  .pagare p.cuerpo { line-height:12.5pt; margin-bottom:7pt; }
+  .pagare p.librador { margin-bottom:29.3pt; }
+  .pagare p.firma { margin-bottom:8pt; }
+  .pagare p.corte { white-space:nowrap; overflow:hidden; margin-bottom:10.5pt; }
+  .pagare.negrita { font-weight:700; }
+
+  @media (max-width:800px) {
+    .app { grid-template-columns:1fr; }
+    aside { position:static; height:auto; border-right:0; }
+    main { padding:12px; }
+  }
+  @page { size:A4; margin:0; }
+  @media print {
+    body { background:#fff; }
+    aside { display:none; }
+    .app { display:block; min-height:0; }
+    main { padding:0; overflow:visible; }
+    .hoja { zoom:1; margin:0; box-shadow:none; break-after:page; }
+    .hoja:last-child { break-after:auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Pagarés</h1>
+    <p class="sub">Completá los datos y mirá el resultado al instante.</p>
+
+    <label for="monto">Por $</label>
+    <input type="text" id="monto" inputmode="decimal" value="367.510,00">
+    <div class="letras" id="letras" aria-live="polite"></div>
+
+    <label for="lugar">Lugar de emisión</label>
+    <input type="text" id="lugar" value="Cosquín, Provincia de Córdoba">
+
+    <label for="emision">Fecha de emisión</label>
+    <input type="date" id="emision" value="2026-12-05">
+
+    <div class="fila">
+      <div>
+        <label for="venc">Primer vencimiento</label>
+        <input type="date" id="venc" value="2027-01-07">
+      </div>
+      <div>
+        <label for="cant">Cuotas</label>
+        <input type="number" id="cant" min="1" max="120" value="12">
+      </div>
+    </div>
+
+    <details>
+      <summary>Otros datos (pago, librador, beneficiario)</summary>
+      <label for="pago">Lugar de pago</label>
+      <input type="text" id="pago" value="Corrientes 747, Cosquín, Provincia de Córdoba">
+      <label for="nombre">Librador</label>
+      <input type="text" id="nombre" value="Danila Ochoa">
+      <label for="dni">D.N.I.</label>
+      <input type="text" id="dni" value="35.473.718">
+      <label for="domicilio">Domicilio</label>
+      <input type="text" id="domicilio" value="Fray Luis Beltrán s/n, 5164 Santa María de Punilla">
+      <label for="benef">Beneficiario (vacío = línea de puntos)</label>
+      <input type="text" id="benef">
+    </details>
+
+    <label class="check"><input type="checkbox" id="estiloOriginal" checked> Negritas y título como el PDF original</label>
+
+    <div class="resumen" id="resumen"></div>
+    <button type="button" id="imprimir">Imprimir o guardar PDF</button>
+    <p class="ayuda">En la ventana de impresión: tamaño A4, escala 100%, márgenes "Ninguno" y sin encabezados ni pies de página.</p>
+  </aside>
+  <main id="hojas"></main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+/* ---------- Número a letras ---------- */
+const UNIDADES = ['','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE','VEINTIUNO','VEINTIDÓS','VEINTITRÉS','VEINTICUATRO','VEINTICINCO','VEINTISÉIS','VEINTISIETE','VEINTIOCHO','VEINTINUEVE'];
+const DECENAS = ['','','','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+const CENTENAS = ['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+
+function hasta999(n) {
+  if (n === 100) return 'CIEN';
+  const partes = [CENTENAS[Math.floor(n / 100)]];
+  const r = n % 100;
+  if (r < 30) partes.push(UNIDADES[r]);
+  else partes.push(DECENAS[Math.floor(r / 10)] + (r % 10 ? ' Y ' + UNIDADES[r % 10] : ''));
+  return partes.filter(Boolean).join(' ');
+}
+const apocope = t => t.replace(/VEINTIUNO$/, 'VEINTIÚN').replace(/UNO$/, 'UN');
+
+function aLetras(n) {
+  if (n === 0) return 'CERO';
+  const millones = Math.floor(n / 1e6), miles = Math.floor(n % 1e6 / 1000), resto = n % 1000;
+  const partes = [];
+  if (millones) partes.push(millones === 1 ? 'UN MILLÓN' : apocope(aLetras(millones)) + ' MILLONES');
+  if (miles) partes.push(miles === 1 ? 'MIL' : apocope(hasta999(miles)) + ' MIL');
+  if (resto) partes.push(hasta999(resto));
+  return partes.join(' ');
+}
+
+/* ---------- Monto: acepta 367510, 367.510 o 367.510,00 ---------- */
+function leerMonto(texto) {
+  let t = texto.replace(/[\s$]/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t) || /^\d+(,\d{1,2})?$/.test(t)) {
+    const n = Number(t.replace(/\./g, '').replace(',', '.'));
+    return n > 0 && n < 1e12 ? Math.round(n * 100) : null; // en centavos
+  }
+  return null;
+}
+const formato = c => (c / 100).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function montoEnLetras(c) {
+  const ent = Math.floor(c / 100), cent = c % 100;
+  return 'PESOS ' + aLetras(ent) + (cent ? ` CON ${String(cent).padStart(2, '0')}/100` : '');
+}
+
+/* ---------- Fechas ---------- */
+const leerFecha = v => { const [a, m, d] = v.split('-').map(Number); return a ? { a, m: m - 1, d } : null; };
+function sumarMeses(f, k) {
+  const total = f.m + k, a = f.a + Math.floor(total / 12), m = total % 12;
+  const ultimo = new Date(a, m + 1, 0).getDate(); // ej.: 31 de enero -> 28 de febrero
+  return { a, m, d: Math.min(f.d, ultimo) };
+}
+const fechaLarga = f => `${String(f.d).padStart(2, '0')} de ${MESES[f.m]} de ${f.a}`;
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const val = id => esc($(id).value.trim());
+
+/* ---------- Armado ---------- */
+function pagare(i, centavos, emision, venc) {
+  const original = $('estiloOriginal').checked;
+  const negrita = original && i % 3 === 1 ? ' negrita' : '';
+  const centrado = original && i === 0 ? ' centrado' : '';
+  const monto = formato(centavos);
+  const diaEmision = emision.d === 1 ? 'al primer día' : `a los ${emision.d} días`;
+  const benef = val('benef') || '………………………………………';
+  return `<section class="pagare${negrita}">
+    <p class="titulo${centrado}">PAGARÉ SIN PROTESTO</p>
+    <p><b>Por $ ${monto}</b></p>
+    <p><b>Lugar y fecha de emisión:</b> ${val('lugar')}, ${diaEmision} del mes de ${MESES[emision.m]} de ${emision.a}.</p>
+    <p><b>Vencimiento:</b> ${fechaLarga(venc)}.</p>
+    <p class="cuerpo">El día <b>${fechaLarga(venc)}</b> pagaré <b>SIN PROTESTO</b> (art. 50 Decreto-Ley 5965/63) a <b>${benef}</b> o a su orden, la cantidad de <b>${montoEnLetras(centavos)} ($ ${monto})</b>, por igual valor recibido en efectivo.</p>
+    <p><b>Lugar de pago:</b> ${val('pago')}.</p>
+    <p class="librador"><b>Librador:</b> ${val('nombre')}&nbsp; <b>D.N.I.:</b> ${val('dni')} <b>Domicilio:</b> ${val('domicilio')}</p>
+    <p class="firma"><b>Firma:</b> ___________________________ <b>Aclaración:</b> ______________________</p>
+    <p class="corte">${'…'.repeat(52)}.</p>
+  </section>`;
+}
+
+function actualizar() {
+  const centavos = leerMonto($('monto').value);
+  const emision = leerFecha($('emision').value);
+  const venc = leerFecha($('venc').value);
+  const cant = Number($('cant').value);
+  const cantOk = Number.isInteger(cant) && cant >= 1 && cant <= 120;
+
+  $('monto').setAttribute('aria-invalid', centavos === null);
+  $('emision').setAttribute('aria-invalid', !emision);
+  $('venc').setAttribute('aria-invalid', !venc);
+  $('cant').setAttribute('aria-invalid', !cantOk);
+  $('letras').textContent = centavos === null ? 'Escribí un monto válido, por ejemplo 367.510,00' : montoEnLetras(centavos);
+
+  const ok = centavos !== null && emision && venc && cantOk;
+  $('imprimir').disabled = !ok;
+  if (!ok) { $('hojas').innerHTML = ''; $('resumen').textContent = 'Revisá los campos marcados.'; return; }
+
+  let html = '';
+  for (let i = 0; i < cant; i++) {
+    if (i % 3 === 0) html += '<div class="hoja">';
+    html += pagare(i, centavos, emision, sumarMeses(venc, i));
+    if (i % 3 === 2 || i === cant - 1) html += '</div>';
+  }
+  $('hojas').innerHTML = html;
+  $('resumen').innerHTML = `<b>${cant}</b> pagaré(s) en ${Math.ceil(cant / 3)} hoja(s)<br>Total: <b>$ ${formato(centavos * cant)}</b><br>Último vencimiento: ${fechaLarga(sumarMeses(venc, cant - 1))}`;
+}
+
+function ajustarZoom() {
+  const ancho = $('hojas').clientWidth - 48;
+  document.documentElement.style.setProperty('--zoom', Math.min(1.25, ancho / 794));
+}
+
+document.querySelector('aside').addEventListener('input', actualizar);
+$('monto').addEventListener('blur', () => {
+  const c = leerMonto($('monto').value);
+  if (c !== null) $('monto').value = formato(c);
+});
+$('imprimir').addEventListener('click', () => window.print());
+window.addEventListener('resize', ajustarZoom);
+actualizar();
+ajustarZoom();
+</script>
+</body>
+</html>
